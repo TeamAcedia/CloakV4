@@ -1,5 +1,4 @@
-
-name: Build Cloak V4 Android APK
+name: Build Fresh Cloak V4 Android APK
 
 on:
   workflow_dispatch:
@@ -9,17 +8,23 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build Android APK
+    runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Install gettext
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -32,16 +37,28 @@ jobs:
             "ndk;27.2.12479018" \
             "cmake;3.22.1"
 
-      - name: Build APK
+      - name: Verify build environment
+        run: |
+          java -version
+          cmake --version
+          test -f android/gradlew
+          command -v msgfmt
+
+      - name: Build fresh APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK
+      - name: Verify APK files
+        run: |
+          find android/app/build/outputs/apk -name "*.apk" -type f
+          test -n "$(find android/app/build/outputs/apk -name "*.apk" -type f)"
+
+      - name: Upload fresh APK
         uses: actions/upload-artifact@v4
         with:
-          name: CloakV4-Android-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: CloakV4-FRESH-Android-APK
+          path: android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
-          
+          retention-days: 7
