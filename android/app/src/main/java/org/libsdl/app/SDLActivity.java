@@ -14,6 +14,8 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
@@ -60,6 +62,7 @@ import java.util.Locale;
 */
 public class SDLActivity extends Activity implements View.OnSystemUiVisibilityChangeListener {
     private static final String TAG = "SDL";
+    private CloakCursorView mCloakCursor;
     private static final int SDL_MAJOR_VERSION = 2;
     private static final int SDL_MINOR_VERSION = 32;
     private static final int SDL_MICRO_VERSION = 10;
@@ -395,6 +398,9 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
         // Set up the surface
         mSurface = createSDLSurface(this);
+        // Keep the game SurfaceView below Android overlay controls/cursor.
+        // Without this, the SurfaceView may cover the cursor even when its View is added later.
+        mSurface.setZOrderMediaOverlay(true);
 
         mLayout = new RelativeLayout(this);
         mLayout.addView(mSurface);
@@ -903,6 +909,62 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         return result;
     }
 
+
+    // Visible Android-drawn cursor. SDL mouse events alone do not guarantee
+    // that Android displays a pointer when input comes from touchscreen gestures.
+    private static class CloakCursorView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float cursorX = 0;
+        private float cursorY = 0;
+        private boolean visible = false;
+
+        CloakCursorView(Context context) {
+            super(context);
+            setWillNotDraw(false);
+            setClickable(false);
+            setFocusable(false);
+            paint.setStrokeWidth(3.5f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(Color.WHITE);
+            setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        }
+
+        void moveTo(float x, float y) {
+            cursorX = Math.max(8, Math.min(getWidth() - 8, x));
+            cursorY = Math.max(8, Math.min(getHeight() - 8, y));
+            visible = true;
+            invalidate();
+        }
+
+        void moveBy(float dx, float dy) {
+            moveTo((visible ? cursorX : getWidth() * 0.5f) + dx,
+                   (visible ? cursorY : getHeight() * 0.5f) + dy);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (!visible) return;
+
+            // High-contrast crosshair with a dark outline for visibility on any terrain.
+            paint.setColor(0xDD111111);
+            paint.setStrokeWidth(7f);
+            canvas.drawCircle(cursorX, cursorY, 12f, paint);
+            canvas.drawLine(cursorX - 20, cursorY, cursorX + 20, cursorY, paint);
+            canvas.drawLine(cursorX, cursorY - 20, cursorX, cursorY + 20, paint);
+
+            paint.setColor(Color.WHITE);
+            paint.setStrokeWidth(3f);
+            canvas.drawCircle(cursorX, cursorY, 12f, paint);
+            canvas.drawLine(cursorX - 20, cursorY, cursorX + 20, cursorY, paint);
+            canvas.drawLine(cursorX, cursorY - 20, cursorX, cursorY + 20, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFFFFD54F);
+            canvas.drawCircle(cursorX, cursorY, 3.5f, paint);
+            paint.setStyle(Paint.Style.STROKE);
+        }
+    }
+
     // Cloak V4 touch controls. Inputs are forwarded to SDL's native mouse layer.
     private static Button createCloakButton(Context context, String label) {
         Button button = new Button(context);
@@ -951,6 +1013,13 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
     private void addCloakTouchControls() {
         if (mLayout == null || mSurface == null) return;
+
+        // Draw a visible touch-mouse cursor above the game surface and below controls.
+        mCloakCursor = new CloakCursorView(this);
+        RelativeLayout.LayoutParams cursorParams = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        mLayout.addView(mCloakCursor, cursorParams);
+        mCloakCursor.bringToFront();
 
         final float density = getResources().getDisplayMetrics().density;
         final int margin = (int) (12 * density);
@@ -1059,7 +1128,10 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                 } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
                     float x = event.getRawX();
                     float y = event.getRawY();
-                    onNativeMouse(0, 0, (x - lastX) * 1.35f, (y - lastY) * 1.35f, true);
+                    float dx = (x - lastX) * 1.35f;
+                    float dy = (y - lastY) * 1.35f;
+                    onNativeMouse(0, 0, dx, dy, true);
+                    if (mCloakCursor != null) mCloakCursor.moveBy(dx, dy);
                     lastX = x;
                     lastY = y;
                     return true;
@@ -1077,6 +1149,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                 if (event.getActionMasked() == MotionEvent.ACTION_MOVE ||
                         event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                     onNativeMouse(0, 0, event.getX(), event.getY(), false);
+                    if (mCloakCursor != null) mCloakCursor.moveTo(event.getX(), event.getY());
                 }
                 return false;
             }
