@@ -491,6 +491,12 @@ void TouchControls::translateEvent(const SEvent &event)
 	if (event.EventType != EET_TOUCH_INPUT_EVENT)
 		return;
 
+	// Give GUI elements (including the Cloak V4 cheat menu) first chance
+	// to consume native touch input. If the GUI handles the touch, do not
+	// also interpret it as movement, camera control, or a touch-control press.
+	if (m_guienv && m_guienv->postEventFromUser(event))
+		return;
+
 	const s32 half_button_size = m_button_size / 2.0f;
 	const s32 fixed_joystick_range_sq = half_button_size * half_button_size * 3 * 3;
 	const s32 X = event.TouchInput.X;
