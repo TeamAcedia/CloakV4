@@ -681,46 +681,14 @@ void NewMenu::moveMenu(size_t i, core::position2d<s32> new_position)
 
 bool NewMenu::OnEvent(const irr::SEvent& event) 
 {
-    // This menu is touch-operated on Android. Keep keyboard events (including
-    // Escape) but do not accept physical mouse input.
-    if (event.EventType == irr::EET_MOUSE_INPUT_EVENT) {
-        return false;
-    }
-
-    // Convert Android/Irrlicht touch input into the mouse events already
-    // understood by this menu. This keeps one interaction implementation
-    // for mouse and touchscreen.
-    irr::SEvent translatedEvent = event;
-    if (event.EventType == irr::EET_TOUCH_INPUT_EVENT) {
-        translatedEvent.EventType = irr::EET_MOUSE_INPUT_EVENT;
-        translatedEvent.MouseInput.X = event.TouchInput.X;
-        translatedEvent.MouseInput.Y = event.TouchInput.Y;
-        translatedEvent.MouseInput.ButtonStates = 0;
-        translatedEvent.MouseInput.Wheel = 0.0f;
-
-        switch (event.TouchInput.Event) {
-        case irr::ETIE_PRESSED_DOWN:
-            translatedEvent.MouseInput.Event = irr::EMIE_LMOUSE_PRESSED_DOWN;
-            break;
-        case irr::ETIE_MOVED:
-            translatedEvent.MouseInput.Event = irr::EMIE_MOUSE_MOVED;
-            break;
-        case irr::ETIE_LEFT_UP:
-            translatedEvent.MouseInput.Event = irr::EMIE_LMOUSE_LEFT_UP;
-            break;
-        default:
-            return false;
-        }
-    }
-    const irr::SEvent &inputEvent = translatedEvent;
     s32 screenWidth = Environment->getVideoDriver()->getScreenSize().Width, screenHeight = Environment->getVideoDriver()->getScreenSize().Height;
     if (!m_is_open) {
         return false;
     }
     GET_SCRIPT_POINTER_BOOL  
-    if (inputEvent.EventType == irr::EET_KEY_INPUT_EVENT)
+    if (event.EventType == irr::EET_KEY_INPUT_EVENT)
     {
-        if (inputEvent.KeyInput.Key == KEY_ESCAPE)
+        if (event.KeyInput.Key == KEY_ESCAPE)
         {
             close();
             return true; 
@@ -730,11 +698,11 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
     setWidthFromMultiplier(g_settings->getS32("WidthMultiplier"));
     adjustCategoryPositions();
     
-    if (inputEvent.EventType == irr::EET_MOUSE_INPUT_EVENT && !isEditing) {
-        if (inputEvent.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN) {
+    if (event.EventType == irr::EET_MOUSE_INPUT_EVENT && !isEditing) {
+        if (event.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN) {
             if (isSelecting) {
                 for (size_t o = 0; o < script->m_cheat_categories[selectingCategoryIndex]->m_cheats[selectingCheatIndex]->m_cheat_settings[selectingSettingIndex]->m_options.size(); ++o) {
-                    if (cheatSettingOptionRects[selectingCategoryIndex][selectingCheatIndex][selectingSettingIndex][o].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                    if (cheatSettingOptionRects[selectingCategoryIndex][selectingCheatIndex][selectingSettingIndex][o].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                         g_settings->set(script->m_cheat_categories[selectingCategoryIndex]->m_cheats[selectingCheatIndex]->m_cheat_settings[selectingSettingIndex]->m_setting, 
                             script->m_cheat_categories[selectingCategoryIndex]->m_cheats[selectingCheatIndex]->m_cheat_settings[selectingSettingIndex]->m_options[o]->c_str());
                     }
@@ -753,35 +721,35 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
                 return true;
             }
 
-            if (editHUDbuttonBounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+            if (editHUDbuttonBounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                 isEditing = !isEditing;
                 return true;
             }
 
             for (size_t i = 0; i < script->m_cheat_categories.size(); ++i) {
-                if (dropdownRects[i].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                if (dropdownRects[i].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                     selectedCategory[i] = !selectedCategory[i];
 
                     moveMenu(i, category_positions[i]);
                     return true;
                 }
 
-                if (textRects[i].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                if (textRects[i].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                     isDragging = true;
                     draggedRectIndex = i;
-                    offset = core::vector2d<s32>(inputEvent.MouseInput.X - textRects[i].UpperLeftCorner.X, inputEvent.MouseInput.Y - textRects[i].UpperLeftCorner.Y);
+                    offset = core::vector2d<s32>(event.MouseInput.X - textRects[i].UpperLeftCorner.X, event.MouseInput.Y - textRects[i].UpperLeftCorner.Y);
                     return true; 
                 }
                 if (selectedCategory[i]) {
                     for (size_t c = 0; c < script->m_cheat_categories[i]->m_cheats.size(); ++c) {
-                        if (cheatTextRects[i][c].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                        if (cheatTextRects[i][c].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                             if (script->m_cheat_categories[i]->m_cheats[c]->m_name != "Appearance") {
                                 script->toggle_cheat(script->m_cheat_categories[i]->m_cheats[c]);
                                 return true; 
                             }
                         }
 
-                        if (cheatDropdownRects[i][c].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                        if (cheatDropdownRects[i][c].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                             selectedCheat[i][c] = !selectedCheat[i][c];
                             
                             moveMenu(i, category_positions[i]);
@@ -790,7 +758,7 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
 
                         for (size_t s = 0; s < script->m_cheat_categories[i]->m_cheats[c]->m_cheat_settings.size(); ++s) {
                             if (selectedCheat[i][c]) {
-                                if (cheatSettingTextRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                                if (cheatSettingTextRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                                     if (script->m_cheat_categories[i]->m_cheats[c]->m_cheat_settings[s]->m_setting == "ReloadThemes") {
                                         theme_manager.LoadThemes(themes_path);
                                         m_initialized = false;
@@ -799,15 +767,15 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
                                         script->m_cheat_categories[i]->m_cheats[c]->m_cheat_settings[s]->toggle();
                                     }
                                 }
-                                if (cheatSliderRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y)) || cheatSliderBarRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                                if (cheatSliderRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y)) || cheatSliderBarRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                                     draggedSliderCategoryIndex = i;
                                     draggedSliderCheatIndex = c;
                                     draggedSliderSettingIndex = s;
                                     isSliding = true;
                                     ScriptApiCheatsCheatSetting* cheatSetting = script->m_cheat_categories[draggedSliderCategoryIndex]->m_cheats[draggedSliderCheatIndex]->m_cheat_settings[draggedSliderSettingIndex];
-                                    cheatSetting->set_value(calculateSliderValueFromPosition(cheatSliderBarRects[draggedSliderCategoryIndex][draggedSliderCheatIndex][draggedSliderSettingIndex], core::position2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y), cheatSetting->m_min, cheatSetting->m_max, cheatSetting->m_steps));
+                                    cheatSetting->set_value(calculateSliderValueFromPosition(cheatSliderBarRects[draggedSliderCategoryIndex][draggedSliderCheatIndex][draggedSliderSettingIndex], core::position2d<s32>(event.MouseInput.X, event.MouseInput.Y), cheatSetting->m_min, cheatSetting->m_max, cheatSetting->m_steps));
                                 }
-                                if (selectionBoxRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                                if (selectionBoxRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                                     selectingCategoryIndex = i;
                                     selectingCheatIndex = c;
                                     selectingSettingIndex = s;
@@ -819,7 +787,7 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
                 }
             }
             return false; 
-        } else if (inputEvent.MouseInput.Event == irr::EMIE_LMOUSE_LEFT_UP) {
+        } else if (event.MouseInput.Event == irr::EMIE_LMOUSE_LEFT_UP) {
             isDragging = false;
             isSliding = false;
             draggedRectIndex = -1;
@@ -827,79 +795,79 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
             draggedSliderCheatIndex = 0;
             draggedSliderSettingIndex = 0;
             return true;
-        } else if (inputEvent.MouseInput.Event == irr::EMIE_MOUSE_MOVED && isDragging && draggedRectIndex != -1) {
-            moveMenu(draggedRectIndex, core::vector2d<s32>(inputEvent.MouseInput.X - offset.X, inputEvent.MouseInput.Y - offset.Y));
+        } else if (event.MouseInput.Event == irr::EMIE_MOUSE_MOVED && isDragging && draggedRectIndex != -1) {
+            moveMenu(draggedRectIndex, core::vector2d<s32>(event.MouseInput.X - offset.X, event.MouseInput.Y - offset.Y));
             return true;
-        } else if (inputEvent.MouseInput.Event == irr::EMIE_MOUSE_MOVED && isSliding) {
+        } else if (event.MouseInput.Event == irr::EMIE_MOUSE_MOVED && isSliding) {
             ScriptApiCheatsCheatSetting* cheatSetting = script->m_cheat_categories[draggedSliderCategoryIndex]->m_cheats[draggedSliderCheatIndex]->m_cheat_settings[draggedSliderSettingIndex];
-            cheatSetting->set_value(calculateSliderValueFromPosition(cheatSliderBarRects[draggedSliderCategoryIndex][draggedSliderCheatIndex][draggedSliderSettingIndex], core::position2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y), cheatSetting->m_min, cheatSetting->m_max, cheatSetting->m_steps));
-        } else if (inputEvent.MouseInput.Event == irr::EMIE_MOUSE_MOVED) {
-            isEditingHovered = editHUDbuttonBounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+            cheatSetting->set_value(calculateSliderValueFromPosition(cheatSliderBarRects[draggedSliderCategoryIndex][draggedSliderCheatIndex][draggedSliderSettingIndex], core::position2d<s32>(event.MouseInput.X, event.MouseInput.Y), cheatSetting->m_min, cheatSetting->m_max, cheatSetting->m_steps));
+        } else if (event.MouseInput.Event == irr::EMIE_MOUSE_MOVED) {
+            isEditingHovered = editHUDbuttonBounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
             for (size_t i = 0; i < script->m_cheat_categories.size(); ++i) {
 
-                dropdownHovered[i] = dropdownRects[i].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+                dropdownHovered[i] = dropdownRects[i].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
-                textHovered[i] = textRects[i].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+                textHovered[i] = textRects[i].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
                 for (size_t c = 0; c < script->m_cheat_categories[i]->m_cheats.size(); ++c) {
 
-                    cheatTextHovered[i][c] = cheatTextRects[i][c].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+                    cheatTextHovered[i][c] = cheatTextRects[i][c].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
-                    cheatDropdownHovered[i][c] = cheatDropdownRects[i][c].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+                    cheatDropdownHovered[i][c] = cheatDropdownRects[i][c].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
                     for (size_t s = 0; s < script->m_cheat_categories[i]->m_cheats[c]->m_cheat_settings.size(); ++s) {
-                        cheatSettingTextHovered[i][c][s] = cheatSettingTextRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
-                        cheatSliderHovered[i][c][s] = cheatSliderRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
-                        selectionBoxHovered[i][c][s] = selectionBoxRects[i][c][s].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+                        cheatSettingTextHovered[i][c][s] = cheatSettingTextRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
+                        cheatSliderHovered[i][c][s] = cheatSliderRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
+                        selectionBoxHovered[i][c][s] = selectionBoxRects[i][c][s].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
                         for (size_t o = 0; o < script->m_cheat_categories[i]->m_cheats[c]->m_cheat_settings[s]->m_options.size(); ++o) {
-                            cheatSettingOptionHovered[i][c][s][o] = cheatSettingOptionRects[i][c][s][o].isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+                            cheatSettingOptionHovered[i][c][s][o] = cheatSettingOptionRects[i][c][s][o].isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
                         }
                     }
                 }
             }
         }
-    } else if (inputEvent.EventType == irr::EET_MOUSE_INPUT_EVENT) {
-        if (inputEvent.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN) {
-            if (editHUDbuttonBounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+    } else if (event.EventType == irr::EET_MOUSE_INPUT_EVENT) {
+        if (event.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN) {
+            if (editHUDbuttonBounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                 isEditing = !isEditing;
                 return true;
             }
             for (size_t e = 0; e < hudElements.size(); ++e) {
-                if (hudElements[e]->resizeBounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y))) {
+                if (hudElements[e]->resizeBounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y))) {
                     isResizingHUDElement = true;
                     resizingHUDElementIndex = e;
-                    resizingHUDElementOffset = core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y) - hudElements[e]->bounds.LowerRightCorner;
+                    resizingHUDElementOffset = core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y) - hudElements[e]->bounds.LowerRightCorner;
                     return true;
-                } else if (hudElements[e]->bounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y)))
+                } else if (hudElements[e]->bounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y)))
                 {
                     isDraggingHUDElement = true;
                     draggingHUDElementIndex = e;
-                    draggingHUDElementOffset = hudElements[e]->bounds.UpperLeftCorner - core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y);
+                    draggingHUDElementOffset = hudElements[e]->bounds.UpperLeftCorner - core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y);
                     return true;
                 }
             }
-        } else if (inputEvent.MouseInput.Event == irr::EMIE_LMOUSE_LEFT_UP) {
+        } else if (event.MouseInput.Event == irr::EMIE_LMOUSE_LEFT_UP) {
             isResizingHUDElement = false;
             isDraggingHUDElement = false;
-        } else if (inputEvent.MouseInput.Event == irr::EMIE_MOUSE_MOVED) {
-            isEditingHovered = editHUDbuttonBounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
+        } else if (event.MouseInput.Event == irr::EMIE_MOUSE_MOVED) {
+            isEditingHovered = editHUDbuttonBounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
 
             if (isResizingHUDElement) {
                 if (g_settings->exists("use_menu_grid") && g_settings->getBool("use_menu_grid")) {
                     hudElements[resizingHUDElementIndex]->bounds = core::rect<s32>(
                         roundToGrid(hudElements[resizingHUDElementIndex]->bounds.UpperLeftCorner.X),
                         roundToGrid(hudElements[resizingHUDElementIndex]->bounds.UpperLeftCorner.Y),
-                        roundToGrid(inputEvent.MouseInput.X + resizingHUDElementOffset.X),
-                        roundToGrid(inputEvent.MouseInput.Y + resizingHUDElementOffset.Y)
+                        roundToGrid(event.MouseInput.X + resizingHUDElementOffset.X),
+                        roundToGrid(event.MouseInput.Y + resizingHUDElementOffset.Y)
                     );
                 } else {
                     hudElements[resizingHUDElementIndex]->bounds = core::rect<s32>(
                         hudElements[resizingHUDElementIndex]->bounds.UpperLeftCorner.X,
                         hudElements[resizingHUDElementIndex]->bounds.UpperLeftCorner.Y,
-                        inputEvent.MouseInput.X + resizingHUDElementOffset.X,
-                        inputEvent.MouseInput.Y + resizingHUDElementOffset.Y
+                        event.MouseInput.X + resizingHUDElementOffset.X,
+                        event.MouseInput.Y + resizingHUDElementOffset.Y
                     );
                 }
                 hudElements[resizingHUDElementIndex]->resizeBounds = core::rect<s32>(
@@ -916,17 +884,17 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
                 s32 rectHeight = hudElements[draggingHUDElementIndex]->bounds.getHeight();
                 if (g_settings->exists("use_menu_grid") && g_settings->getBool("use_menu_grid")) {
                     hudElements[draggingHUDElementIndex]->bounds = core::rect<s32>(
-                        roundToGrid(inputEvent.MouseInput.X + draggingHUDElementOffset.X),
-                        roundToGrid(inputEvent.MouseInput.Y + draggingHUDElementOffset.Y),
-                        roundToGrid(inputEvent.MouseInput.X + draggingHUDElementOffset.X + rectWidth),
-                        roundToGrid(inputEvent.MouseInput.Y + draggingHUDElementOffset.Y + rectHeight)
+                        roundToGrid(event.MouseInput.X + draggingHUDElementOffset.X),
+                        roundToGrid(event.MouseInput.Y + draggingHUDElementOffset.Y),
+                        roundToGrid(event.MouseInput.X + draggingHUDElementOffset.X + rectWidth),
+                        roundToGrid(event.MouseInput.Y + draggingHUDElementOffset.Y + rectHeight)
                     );
                 } else {
                     hudElements[draggingHUDElementIndex]->bounds = core::rect<s32>(
-                        inputEvent.MouseInput.X + draggingHUDElementOffset.X,
-                        inputEvent.MouseInput.Y + draggingHUDElementOffset.Y,
-                        inputEvent.MouseInput.X + draggingHUDElementOffset.X + rectWidth,
-                        inputEvent.MouseInput.Y + draggingHUDElementOffset.Y + rectHeight
+                        event.MouseInput.X + draggingHUDElementOffset.X,
+                        event.MouseInput.Y + draggingHUDElementOffset.Y,
+                        event.MouseInput.X + draggingHUDElementOffset.X + rectWidth,
+                        event.MouseInput.Y + draggingHUDElementOffset.Y + rectHeight
                     );
                 }
                 hudElements[draggingHUDElementIndex]->resizeBounds = core::rect<s32>(
@@ -940,8 +908,8 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
             }
             
             for (auto element : hudElements) {
-                element->isResizeHovered = element->resizeBounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y));
-                element->isHovered = (element->bounds.isPointInside(core::vector2d<s32>(inputEvent.MouseInput.X, inputEvent.MouseInput.Y)) && !element->isResizeHovered);
+                element->isResizeHovered = element->resizeBounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y));
+                element->isHovered = (element->bounds.isPointInside(core::vector2d<s32>(event.MouseInput.X, event.MouseInput.Y)) && !element->isResizeHovered);
             }
             return true;
         }
@@ -1435,4 +1403,4 @@ void NewMenu::draw()
             element->draw(driver, font, dtime, m_client->getEnv(), false);
         }
     }
-}
+} 
