@@ -1,0 +1,95 @@
+diff --git a/src/gui/mainmenumanager.h b/src/gui/mainmenumanager.h
+index 553d6ff..ba6ae12 100644
+--- a/src/gui/mainmenumanager.h
++++ b/src/gui/mainmenumanager.h
+@@ -70,7 +70,35 @@ class MainMenuManager : public IMenuManager
+ 		if (m_stack.empty())
+ 			return false;
+ 		GUIModalMenu *mm = dynamic_cast<GUIModalMenu*>(m_stack.back());
+-		return mm && mm->preprocessEvent(event);
++		if (mm)
++			return mm->preprocessEvent(event);
++
++		// Cheat menu (not a GUIModalMenu): convert touch to mouse
++		if (event.EventType != EET_TOUCH_INPUT_EVENT)
++			return false;
++
++		SEvent m = {};
++		m.EventType = EET_MOUSE_INPUT_EVENT;
++		m.MouseInput.X = event.TouchInput.X;
++		m.MouseInput.Y = event.TouchInput.Y;
++		m.MouseInput.Simulated = true;
++		switch (event.TouchInput.Event) {
++		case ETIE_PRESSED_DOWN:
++			m.MouseInput.Event = EMIE_LMOUSE_PRESSED_DOWN;
++			m.MouseInput.ButtonStates = EMBSM_LEFT;
++			break;
++		case ETIE_MOVED:
++			m.MouseInput.Event = EMIE_MOUSE_MOVED;
++			m.MouseInput.ButtonStates = EMBSM_LEFT;
++			break;
++		case ETIE_LEFT_UP:
++			m.MouseInput.Event = EMIE_LMOUSE_LEFT_UP;
++			break;
++		default:
++			return true;
++		}
++		m_stack.back()->OnEvent(m);
++		return true;
+ 	}
+ 
+ 	size_t menuCount() const
+diff --git a/src/gui/touchcontrols.cpp b/src/gui/touchcontrols.cpp
+index 6a3aeb1..f7f891a 100644
+--- a/src/gui/touchcontrols.cpp
++++ b/src/gui/touchcontrols.cpp
+@@ -188,6 +188,9 @@ static std::string id_to_setting(touch_gui_button_id id)
+ 		case toggle_chat_id:
+ 			key = "toggle_chat";
+ 			break;
++		case cheat_menu_id:
++			key = "toggle_cheat_menu";
++			break;
+ 		case chat_id:
+ 			key = "chat";
+ 			break;
+diff --git a/src/gui/touchscreenlayout.cpp b/src/gui/touchscreenlayout.cpp
+index bd97526..c649244 100644
+--- a/src/gui/touchscreenlayout.cpp
++++ b/src/gui/touchscreenlayout.cpp
+@@ -45,6 +45,7 @@ const char *button_names[] = {
+ 	"range",
+ 	"minimap",
+ 	"toggle_chat",
++	"cheat_menu",
+ 
+ 	"joystick_off",
+ 	"joystick_bg",
+@@ -75,6 +76,7 @@ const char *button_titles[] = {
+ 	N_("Range select"),
+ 	N_("Toggle minimap"),
+ 	N_("Toggle chat log"),
++	N_("Cheat menu"),
+ 
+ 	N_("Joystick"),
+ 	N_("Joystick"),
+@@ -105,6 +107,7 @@ const char *button_image_names[] = {
+ 	"minimap_btn.png",
+ 	// toggle button: switches between "chat_hide_btn.png" and "chat_show_btn.png"
+ 	"chat_hide_btn.png",
++	"settings_btn.png",
+ 
+ 	"joystick_off.png",
+ 	"joystick_bg.png",
+diff --git a/src/gui/touchscreenlayout.h b/src/gui/touchscreenlayout.h
+index 7a181d7..940ec37 100644
+--- a/src/gui/touchscreenlayout.h
++++ b/src/gui/touchscreenlayout.h
+@@ -55,6 +55,7 @@ enum touch_gui_button_id : u8
+ 	range_id,
+ 	minimap_id,
+ 	toggle_chat_id,
++	cheat_menu_id,
+ 
+ 	// the joystick
+ 	joystick_off_id,
