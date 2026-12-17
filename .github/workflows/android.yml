@@ -1,5 +1,15 @@
 name: android
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      apply_patch:
+        description: 'Apply cloak-touch.patch (true/false)'
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
 
 jobs:
   build:
@@ -7,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Apply touch patch
+        if: ${{ inputs.apply_patch == 'true' }}
         run: git apply cloak-touch.patch
       - uses: actions/setup-java@v4
         with:
@@ -23,5 +34,5 @@ jobs:
           chmod +x gradlew && ./gradlew assemblerelease
       - uses: actions/upload-artifact@v4
         with:
-          name: cloak-apk
+          name: cloak-apk-patch-${{ inputs.apply_patch }}
           path: android/app/build/outputs/apk/**/*.apk
