@@ -14,8 +14,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
@@ -35,7 +33,6 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.PointerIcon;
 import android.view.Surface;
 import android.view.View;
@@ -62,10 +59,9 @@ import java.util.Locale;
 */
 public class SDLActivity extends Activity implements View.OnSystemUiVisibilityChangeListener {
     private static final String TAG = "SDL";
-    private CloakCursorView mCloakCursor;
     private static final int SDL_MAJOR_VERSION = 2;
     private static final int SDL_MINOR_VERSION = 32;
-    private static final int SDL_MICRO_VERSION = 10;
+    private static final int SDL_MICRO_VERSION = 0;
 /*
     // Display InputType.SOURCE/CLASS of events and devices
     //
@@ -398,9 +394,6 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
         // Set up the surface
         mSurface = createSDLSurface(this);
-        // Keep the game SurfaceView below Android overlay controls/cursor.
-        // Without this, the SurfaceView may cover the cursor even when its View is added later.
-        mSurface.setZOrderMediaOverlay(true);
 
         mLayout = new RelativeLayout(this);
         mLayout.addView(mSurface);
@@ -420,7 +413,6 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         }
 
         setContentView(mLayout);
-        addCloakTouchControls();
 
         setWindowStyle(false);
 
@@ -907,253 +899,6 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         }
 
         return result;
-    }
-
-
-    // Visible Android-drawn cursor. SDL mouse events alone do not guarantee
-    // that Android displays a pointer when input comes from touchscreen gestures.
-    private static class CloakCursorView extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float cursorX = 0;
-        private float cursorY = 0;
-        private boolean visible = false;
-
-        CloakCursorView(Context context) {
-            super(context);
-            setWillNotDraw(false);
-            setClickable(false);
-            setFocusable(false);
-            paint.setStrokeWidth(3.5f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(Color.WHITE);
-            setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        }
-
-        void moveTo(float x, float y) {
-            cursorX = Math.max(8, Math.min(getWidth() - 8, x));
-            cursorY = Math.max(8, Math.min(getHeight() - 8, y));
-            visible = true;
-            invalidate();
-        }
-
-        void moveBy(float dx, float dy) {
-            moveTo((visible ? cursorX : getWidth() * 0.5f) + dx,
-                   (visible ? cursorY : getHeight() * 0.5f) + dy);
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            if (!visible) return;
-
-            // High-contrast crosshair with a dark outline for visibility on any terrain.
-            paint.setColor(0xDD111111);
-            paint.setStrokeWidth(7f);
-            canvas.drawCircle(cursorX, cursorY, 12f, paint);
-            canvas.drawLine(cursorX - 20, cursorY, cursorX + 20, cursorY, paint);
-            canvas.drawLine(cursorX, cursorY - 20, cursorX, cursorY + 20, paint);
-
-            paint.setColor(Color.WHITE);
-            paint.setStrokeWidth(3f);
-            canvas.drawCircle(cursorX, cursorY, 12f, paint);
-            canvas.drawLine(cursorX - 20, cursorY, cursorX + 20, cursorY, paint);
-            canvas.drawLine(cursorX, cursorY - 20, cursorX, cursorY + 20, paint);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFFFFD54F);
-            canvas.drawCircle(cursorX, cursorY, 3.5f, paint);
-            paint.setStyle(Paint.Style.STROKE);
-        }
-    }
-
-    // Cloak V4 touch controls. Inputs are forwarded to SDL's native mouse layer.
-    private static Button createCloakButton(Context context, String label) {
-        Button button = new Button(context);
-        button.setText(label);
-        button.setTextSize(11);
-        button.setAllCaps(false);
-        button.setAlpha(0.84f);
-        return button;
-    }
-
-    // Drag the complete button panel using its menu or hide button as a handle.
-    private void makeCloakPanelDraggable(final View handle, final View panel) {
-        handle.setOnTouchListener(new View.OnTouchListener() {
-            private float downX, downY;
-            private int originX, originY;
-            private boolean dragging;
-            @Override public boolean onTouch(View v, MotionEvent event) {
-                RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) panel.getLayoutParams();
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    downX = event.getRawX();
-                    downY = event.getRawY();
-                    originX = lp.leftMargin;
-                    originY = lp.topMargin;
-                    dragging = false;
-                    return false;
-                }
-                if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                    float dx = event.getRawX() - downX;
-                    float dy = event.getRawY() - downY;
-                    if (Math.abs(dx) + Math.abs(dy) > 12) dragging = true;
-                    if (dragging) {
-                        lp.removeRule(RelativeLayout.ALIGN_PARENT_RIGHT);
-                        lp.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-                        lp.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
-                        lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-                        lp.leftMargin = Math.max(0, originX + (int) dx);
-                        lp.topMargin = Math.max(0, originY + (int) dy);
-                        panel.setLayoutParams(lp);
-                    }
-                    return dragging;
-                }
-                return dragging;
-            }
-        });
-    }
-
-    private void addCloakTouchControls() {
-        if (mLayout == null || mSurface == null) return;
-
-        // Draw a visible touch-mouse cursor above the game surface and below controls.
-        mCloakCursor = new CloakCursorView(this);
-        RelativeLayout.LayoutParams cursorParams = new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        mLayout.addView(mCloakCursor, cursorParams);
-        mCloakCursor.bringToFront();
-
-        final float density = getResources().getDisplayMetrics().density;
-        final int margin = (int) (12 * density);
-        final int buttonWidth = (int) (116 * density);
-        final int buttonHeight = (int) (46 * density);
-
-        final LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.VERTICAL);
-        controls.setGravity(Gravity.CENTER);
-        controls.setAlpha(0.92f);
-
-        final Button menu = createCloakButton(this, "CHEAT MENU · F8");
-        Button left = createCloakButton(this, "LEFT CLICK");
-        Button right = createCloakButton(this, "RIGHT CLICK");
-        Button hide = createCloakButton(this, "HIDE CONTROLS");
-        final Button show = createCloakButton(this, "CLOAK CONTROLS");
-
-        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(buttonWidth, buttonHeight);
-        itemParams.bottomMargin = (int) (5 * density);
-        controls.addView(menu, itemParams);
-        controls.addView(left, itemParams);
-        controls.addView(right, itemParams);
-        controls.addView(hide, itemParams);
-
-        menu.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                onNativeKeyDown(KeyEvent.KEYCODE_F8);
-                onNativeKeyUp(KeyEvent.KEYCODE_F8);
-            }
-        });
-
-        left.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_UP) {
-                    onNativeMouse(1, event.getAction() == MotionEvent.ACTION_DOWN ? 1 : 0,
-                            mSurface.getWidth() * 0.5f, mSurface.getHeight() * 0.5f, false);
-                }
-                return true;
-            }
-        });
-        right.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_UP) {
-                    onNativeMouse(3, event.getAction() == MotionEvent.ACTION_DOWN ? 1 : 0,
-                            mSurface.getWidth() * 0.5f, mSurface.getHeight() * 0.5f, false);
-                }
-                return true;
-            }
-        });
-
-        hide.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                controls.setVisibility(View.GONE);
-                show.setVisibility(View.VISIBLE);
-                Toast.makeText(SDLActivity.this, "Touch controls hidden", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        RelativeLayout.LayoutParams controlsParams = new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        controlsParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
-        controlsParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-        controlsParams.setMargins(margin, margin, margin, margin);
-        mLayout.addView(controls, controlsParams);
-        controls.bringToFront();
-        makeCloakPanelDraggable(menu, controls);
-        makeCloakPanelDraggable(hide, controls);
-
-        RelativeLayout.LayoutParams showParams = new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        showParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
-        showParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-        showParams.setMargins(margin, margin, margin, margin);
-        mLayout.addView(show, showParams);
-        show.setVisibility(View.GONE);
-        makeCloakPanelDraggable(show, show);
-        show.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                controls.setVisibility(View.VISIBLE);
-                show.setVisibility(View.GONE);
-                controls.bringToFront();
-            }
-        });
-
-        // Virtual mouse joystick: drag the circular pad to send relative mouse movement.
-        final TextView joystick = new TextView(this);
-        joystick.setText("◎\nMOUSE");
-        joystick.setTextSize(12);
-        joystick.setTextColor(Color.WHITE);
-        joystick.setGravity(Gravity.CENTER);
-        joystick.setBackgroundColor(0x99000000);
-        joystick.setAlpha(0.88f);
-        int padSize = (int) (104 * density);
-        RelativeLayout.LayoutParams padParams = new RelativeLayout.LayoutParams(padSize, padSize);
-        padParams.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
-        padParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-        padParams.setMargins(margin, margin, margin, margin);
-        mLayout.addView(joystick, padParams);
-        joystick.setOnTouchListener(new View.OnTouchListener() {
-            private float lastX, lastY;
-            @Override public boolean onTouch(View v, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    lastX = event.getRawX();
-                    lastY = event.getRawY();
-                    return true;
-                } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                    float x = event.getRawX();
-                    float y = event.getRawY();
-                    float dx = (x - lastX) * 1.35f;
-                    float dy = (y - lastY) * 1.35f;
-                    onNativeMouse(0, 0, dx, dy, true);
-                    if (mCloakCursor != null) mCloakCursor.moveBy(dx, dy);
-                    lastX = x;
-                    lastY = y;
-                    return true;
-                } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    return true;
-                }
-                return true;
-            }
-        });
-
-        // Finger movement anywhere on the game surface also positions the SDL mouse.
-        // Returning false preserves SDL's normal touch handling for the game itself.
-        mSurface.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View v, MotionEvent event) {
-                if (event.getActionMasked() == MotionEvent.ACTION_MOVE ||
-                        event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                    onNativeMouse(0, 0, event.getX(), event.getY(), false);
-                    if (mCloakCursor != null) mCloakCursor.moveTo(event.getX(), event.getY());
-                }
-                return false;
-            }
-        });
     }
 
     // C functions we call
