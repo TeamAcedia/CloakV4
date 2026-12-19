@@ -1,0 +1,35 @@
+name: Build CloakV4 Android APK
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$sdkmanager"
+          printf 'y\n%.0s' {1..100} | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+      - name: Install asset build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          chmod +x gradlew
+          ./gradlew app:assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloakV4-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          
