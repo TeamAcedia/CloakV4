@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - name: Apply performance patch
+        run: git apply cloak-perf.patch
       - name: Apply touch patch
         if: ${{ inputs.apply_patch == 'true' }}
         run: git apply cloak-touch.patch
@@ -34,5 +36,5 @@ jobs:
           chmod +x gradlew && ./gradlew assemblerelease
       - uses: actions/upload-artifact@v4
         with:
-          name: cloak-apk-patch-${{ inputs.apply_patch }}
+          name: cloak-apk-touch-${{ inputs.apply_patch }}
           path: android/app/build/outputs/apk/**/*.apk
