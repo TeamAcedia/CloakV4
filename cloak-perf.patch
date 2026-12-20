@@ -1,0 +1,124 @@
+diff --git a/src/client/content_mapblock.cpp b/src/client/content_mapblock.cpp
+index 3d49988..b197411 100644
+--- a/src/client/content_mapblock.cpp
++++ b/src/client/content_mapblock.cpp
+@@ -392,7 +392,7 @@ void MapblockMeshGenerator::drawAutoLightedCuboid(aabb3f box,
+ 	}
+ }
+ 
+-void MapblockMeshGenerator::drawSolidNode(std::set<content_t> xraySet)
++void MapblockMeshGenerator::drawSolidNode(const std::set<content_t> &xraySet)
+ {
+ 	u8 faces = 0; // k-th bit will be set if k-th face is to be drawn.
+ 	static const v3s16 tile_dirs[6] = {
+@@ -1743,7 +1743,7 @@ void MapblockMeshGenerator::drawNode()
+ 	drawNode(emptyXraySet);
+ }
+ 
+-void MapblockMeshGenerator::drawNode(std::set<content_t> xraySet)
++void MapblockMeshGenerator::drawNode(const std::set<content_t> &xraySet)
+ {
+ 	switch (cur_node.f->drawtype) {
+ 		case NDT_AIRLIKE:  // Not drawn at all
+@@ -1780,7 +1780,7 @@ void MapblockMeshGenerator::drawNode(std::set<content_t> xraySet)
+ 	}
+ }
+ 
+-void MapblockMeshGenerator::generate(std::set<content_t> xraySet)
++void MapblockMeshGenerator::generate(const std::set<content_t> &xraySet)
+ {
+ 	ZoneScoped;
+ 
+diff --git a/src/client/content_mapblock.h b/src/client/content_mapblock.h
+index 2c89fc6..d97005e 100644
+--- a/src/client/content_mapblock.h
++++ b/src/client/content_mapblock.h
+@@ -47,7 +47,7 @@ class MapblockMeshGenerator
+ public:
+ 	MapblockMeshGenerator(MeshMakeData *input, MeshCollector *output);
+ 	void generate();
+-	void generate(std::set<content_t>);
++	void generate(const std::set<content_t> &xraySet);
+ 
+ private:
+ 	MeshMakeData *const data;
+@@ -151,7 +151,7 @@ class MapblockMeshGenerator
+ 		float offset_h, float offset_v = 0.0);
+ 
+ // drawtypes
+-	void drawSolidNode(std::set<content_t> xraySet);
++	void drawSolidNode(const std::set<content_t> &xraySet);
+ 	void drawLiquidNode();
+ 	void drawGlasslikeNode();
+ 	void drawGlasslikeFramedNode();
+@@ -169,5 +169,5 @@ class MapblockMeshGenerator
+ // common
+ 	void errorUnknownDrawtype();
+ 	void drawNode();
+-	void drawNode(std::set<content_t> xraySet);
++	void drawNode(const std::set<content_t> &xraySet);
+ };
+diff --git a/src/client/mapblock_mesh.cpp b/src/client/mapblock_mesh.cpp
+index 3e9c7b3..25680e8 100644
+--- a/src/client/mapblock_mesh.cpp
++++ b/src/client/mapblock_mesh.cpp
+@@ -18,6 +18,8 @@
+ #include "client/meshgen/collector.h"
+ #include "client/renderingengine.h"
+ #include <array>
++#include <atomic>
++#include <mutex>
+ #include <algorithm>
+ #include <cmath>
+ #include "client/texturesource.h"
+@@ -92,11 +94,28 @@ void MeshMakeData::setCrack(int crack_level, v3s16 crack_pos)
+ 	Calculate non-smooth lighting at interior of node.
+ 	Single light bank.
+ */
++// Cached "fullbright": reading g_settings per vertex locks a mutex shared with
++// all mesh threads and the main thread, which stalls the game.
++static std::atomic<bool> s_fullbright{false};
++static std::once_flag s_fullbright_once;
++static void fullbrightChanged(const std::string &, void *)
++{
++	s_fullbright.store(g_settings->getBool("fullbright"), std::memory_order_relaxed);
++}
++static inline bool isFullbright()
++{
++	std::call_once(s_fullbright_once, []() {
++		fullbrightChanged("fullbright", nullptr);
++		g_settings->registerChangedCallback("fullbright", fullbrightChanged, nullptr);
++	});
++	return s_fullbright.load(std::memory_order_relaxed);
++}
++
+ static u8 getInteriorLight(enum LightBank bank, MapNode n, s32 increment,
+ 	const NodeDefManager *ndef)
+ {
+-	if (g_settings->getBool("fullbright"))
+-	return 255;
++	if (isFullbright())
++		return 255;
+ 
+ 	u8 light = n.getLight(bank, ndef->getLightingFlags(n));
+ 	light = rangelim(light + increment, 0, LIGHT_SUN);
+@@ -121,8 +140,8 @@ u16 getInteriorLight(MapNode n, s32 increment, const NodeDefManager *ndef)
+ */
+ static u8 getFaceLight(enum LightBank bank, MapNode n, MapNode n2, const NodeDefManager *ndef)
+ {
+-	if (g_settings->getBool("fullbright"))
+-	return 255;
++	if (isFullbright())
++		return 255;
+ 
+ 	ContentLightingFlags f1 = ndef->getLightingFlags(n);
+ 	ContentLightingFlags f2 = ndef->getLightingFlags(n2);
+@@ -660,7 +679,7 @@ MapBlockMesh::MapBlockMesh(Client *client, MeshMakeData *data):
+ 	/*
+ 		NodeESP
+ 	*/
+-	{
++	if (!nodeESPSet.empty()) {
+ 		v3s16 blockpos_nodes = data->m_blockpos * MAP_BLOCKSIZE;
+ 		for (s16 x = 0; x < MAP_BLOCKSIZE; x++) {
+ 			for (s16 y = 0; y < MAP_BLOCKSIZE; y++) {
