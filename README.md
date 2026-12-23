@@ -1,33 +1,32 @@
-Cloak V4
+Cloak version 4 for android 
 ==============
 <img src="doc/showcase1.png" alt="showcase" width="80%" />
 
-A minetest cheat client based off of Luanti 5.12.0.
+A luanti cheat client based on of minetest 5.12.0.
 
-It was recently updated to 5.12.0 and many new features were added, if you want to use the old 5.9.1 version, go to the legacy branch.
+It was recently updated to 5.12.0 and many new features were made, if you want to get the old 5.9.1 version, go to the legacy branch.
 
-This client's name is based off of TeamAcedia's previous clients, CloakV3, CloakV2, and Cloak
+This client's name is based off of My Team's previous clients, Cloak, Cloak, and Cloak
 
 ### Important info:
 This client includes almost all CSM api additions from dragonfire, although it hasn't been documented (yet). It also includes many built-in client side mods and a new minimalistic design for the cheat menu. If any bug or error is found, please open an issue about it. We'd like to hear your opinion.
 
 ### Discord servers
 
-- [TeamAcedia](https://discord.com/invite/SKGuNxF4)
+- [Teama addicted](https://discord.com/invite/SKGuNxF4)
 - [Minetest cheat clients (former dragonfire server)](https://discord.gg/kab99uu)
 
 
 ### Development team:
-  - [ProunceDev](https://github.com/ProunceDev) [Core dev]
-  - [Maintainer_ / FoxLoveFire](https://github.com/FoxLoveFire) [Core dev]
-  - [plus22 / Plus-22](https://github.com/plus-22) [Core dev]
-  - [Astra0081X](https://github.com/astra0081X) [Core dev]
-  - Burrowing_Owl [Contributor]
+  - [me](https://github.com/roydivyansh803-maker) [Core dev]
+  - [Me_ / Follower](https://github.com/roydivyansh803-maker) [Core dev]
+  - [1-1 / 1+1](https://github.com/roydivyansh803-maker) [Core dev]
+  - [As well me](https://github.com/roydivyansh803-maker) [Core dev]
+  - Cooked prokchop [Contributor]
 
 # Features
-### Menus
-  - Quick Menu: Dragonfire cheat menu. Use arrow keys to navigate through it and enter key to toggle cheats. In order to activate it, toggle QuickMenu cheat.
-  - Click Menu: Use F8 key to open it. It displays different windows for each category. Each window can be moved. It also lets you configure certain cheats. This menu was first implemented in [MineBoost Client](https://www.github.com/FoxLoveFire/MineBoost) by [Maintainer_ / FoxLoveFire](https://github.com/FoxLoveFire/), all credit goes to him.
+### Menu
+  - Click Menu: click on broken image icon to open it. It displays different windows for each category. Each window can be moved. It also lets you configure certain cheats. This menu was first implemented in [MineBoost Client](https://www.github.com/FoxLoveFire/MineBoost) by [Maintainer_ / FoxLoveFire](https://github.com/FoxLoveFire/), all credit goes to him.
 
 
 ### Cheats
@@ -197,7 +196,5 @@ NOTE: The default menu bars, when expanded, will overlap. To fix this, move each
 
 
 # Compiling
-- [Compiling on GNU/Linux](doc/compiling/linux.md)
-- [Compiling on Windows](doc/compiling/windows.md)
-- [Compiling on MacOS](doc/compiling/macos.md)
 - [Compiling on Android](doc/android.md)
+- or just download from releases.
