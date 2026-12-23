@@ -635,6 +635,7 @@ if(BUILD_CLIENT)
 	# client target
 	if(ANDROID)
 		add_library(${PROJECT_NAME} SHARED)
+		set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "luanti")
 	else()
 		add_executable(${PROJECT_NAME})
 	endif()
